@@ -299,8 +299,7 @@ function animate() {
 
         // GAME OVER if player's space ship collides with an asteroied
         if (circleTriangleCollision(asteroid, player.getVertices())) {
-            console.log('GAME OVER')
-
+          
             // Pause game on animation frame where collision occurs
             window.cancelAnimationFrame(animationID)
 
