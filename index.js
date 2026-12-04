@@ -1,6 +1,6 @@
 /**
  * Title:       "Auricular Impalement" Game
- * Author:      Ghethan
+ * Author:      Ghethen
  * Description: Journey the universe and travel to various planets that each have a mystery to solve.
  */
 
@@ -35,13 +35,6 @@ const keys = {
         pressed: false,
     },
 }
-
-// Constants for the asteroides and projectiles, a.k.a. missles
-
-const asteroids = []
-
-const projectiles = []
-const P_SPEED = 5 // Projectile speed
 
 // PLAYER CLASS - Draw a space ship that represents the player in space
 
@@ -79,6 +72,15 @@ class Player {
     }
 }
 
+// Create the player's space ship in the game using the Player class
+
+const player = new Player({
+    position: { x: canvas.width / 2, y: canvas.height / 2 }, 
+    velocity: { x: 0, y: 0 }, 
+})
+
+player.draw()
+
 // PROJECTILE CLASS - Draw projectiles that will spawn from the player's space ship
 
 class Projectile {
@@ -102,6 +104,9 @@ class Projectile {
         this.position.y += this.velocity.y
     }
 }
+
+const projectiles = []
+const P_SPEED = 5 // Projectile speed
 
 // ASTEROID CLASS - Draw asteroids that the player's space ship will avoid or destroy
 
@@ -175,18 +180,25 @@ window.setInterval(() => {
             radius,
         })
     )
-
-    console.log(asteroids)
 }, 3000)
 
-// Create the player's space ship in the game using the Player class
+const asteroids = []
 
-const player = new Player({
-    position: { x: canvas.width / 2, y: canvas.height / 2 }, 
-    velocity: { x: 0, y: 0 }, 
-})
+// OBJECT COLLISION FUNCTION that monitors when a projectile collides with an asteroid
 
-player.draw()
+function collision(object1, object2) {
+    const xDifference = object2.position.x - object1.position.x
+    const yDifference = object2.position.y - object1.position.y
+
+    const distance = Math.sqrt(
+        xDifference * xDifference + yDifference * yDifference
+    )
+    
+    if (distance <= object1.radius + object2.radius) {
+        return true
+    }
+    return false
+}
 
 // ANIMATION LOOP
 
@@ -224,6 +236,16 @@ function animate() {
             asteroid.position.y + asteroid.radius  < 0
         ) {
             asteroids.splice(i, 1)
+        }
+
+        // Determine if projectile hits asteroid
+        for (let j = projectiles.length - 1; j >= 0; j--) {
+            const projectile = projectiles[j]
+
+            if (collision(asteroid, projectile)) {
+                asteroids.splice(i, 1)
+                projectiles.splice(j, 1)
+            }
         }
     }
 
@@ -267,7 +289,6 @@ window.addEventListener('keydown', (event) => {
         }
         ))
 
-        console.log(projectiles)
         break
     }
     })
