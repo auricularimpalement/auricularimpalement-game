@@ -25,13 +25,13 @@ const ROTATIONAL_SPEED = 0.05   // rotations spead of the ship
 const FRICTION = 0.97           // how much the ship slows down if not pushed foward
 
 const keys = {
-    w: {
+    up: {
         pressed: false,
     },
-    a: {
+    left: {
         pressed: false,
     },
-    d: {
+    right: {
         pressed: false,
     },
 }
@@ -249,16 +249,16 @@ function animate() {
         }
     }
 
-    if (keys.w.pressed) {
+    if (keys.up.pressed) {
         player.velocity.x = Math.cos(player.rotation) * SPEED
         player.velocity.y = Math.sin(player.rotation) * SPEED
-    } else if (!keys.w.pressed) {
+    } else if (!keys.up.pressed) {
         player.velocity.x *= FRICTION // decelerate
         player.velocity.y *= FRICTION // decelerate
     }
 
-    if (keys.d.pressed) player.rotation += ROTATIONAL_SPEED
-        else if (keys.a.pressed) player.rotation -= ROTATIONAL_SPEED
+    if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED
+        else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED
 }
 
 animate()
@@ -267,14 +267,14 @@ animate()
 
 window.addEventListener('keydown', (event) => {
     switch (event.code) {
-    case 'KeyW':
-        keys.w.pressed = true
+    case 'ArrowUp':
+        keys.up.pressed = true
         break
-    case 'KeyA':
-        keys.a.pressed = true
+    case 'ArrowLeft':
+        keys.left.pressed = true
         break
-    case 'KeyD':
-        keys.d.pressed = true
+    case 'ArrowRight':
+        keys.right.pressed = true
         break
     case 'Space':
         projectiles.push(new Projectile({
@@ -295,14 +295,14 @@ window.addEventListener('keydown', (event) => {
 
 window.addEventListener('keyup', (event) => {
     switch (event.code) {
-    case 'KeyW':
-        keys.w.pressed = false
+    case 'ArrowUp':
+        keys.up.pressed = false
         break
-    case 'KeyA':
-        keys.a.pressed = false
+    case 'ArrowLeft':
+        keys.left.pressed = false
         break
-    case 'KeyD':
-        keys.d.pressed = false
+    case 'ArrowRight':
+        keys.right.pressed = false
         break
     }
 })
