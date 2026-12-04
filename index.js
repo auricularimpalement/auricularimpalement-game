@@ -1,21 +1,49 @@
+/**
+ * Title:       "Auricular Impalement" Game
+ * Author:      Ghethan
+ * Description: Journey the universe and travel to various planets that each have a mystery to solve.
+ */
+
+// CREATE THE CANVAS
+
 const canvas = document.querySelector('canvas')
 const c = canvas.getContext('2d')
 
-const SHIP_COLOR = 'blue'
-const SPEED = 3
-const ROTATIONAL_SPEED = 0.05
-const FRICTION = 0.97
-
-const projectiles = []
-const P_SPEED = 5 // Projectile speed
-
-const asteroids = []
+// Set the canvas size to fill up the current window and set a background
 
 canvas.width = window.innerWidth
 canvas.height = window.innerHeight
 
 c.fillStyle = 'black'
 c.fillRect(0, 0, canvas.width, canvas.height)
+
+// CONSTANTS used throughout the game
+
+const SHIP_COLOR = 'blue'       // color of the ship
+const SPEED = 3                 // foward speed of the ship once put in motion
+const ROTATIONAL_SPEED = 0.05   // rotations spead of the ship
+const FRICTION = 0.97           // how much the ship slows down if not pushed foward
+
+const keys = {
+    w: {
+        pressed: false,
+    },
+    a: {
+        pressed: false,
+    },
+    d: {
+        pressed: false,
+    },
+}
+
+// Constants for the asteroides and projectiles, a.k.a. missles
+
+const asteroids = []
+
+const projectiles = []
+const P_SPEED = 5 // Projectile speed
+
+// PLAYER CLASS - Draw a space ship that represents the player in space
 
 class Player {
     constructor({ position, velocity }) {
@@ -51,6 +79,8 @@ class Player {
     }
 }
 
+// PROJECTILE CLASS - Draw projectiles that will spawn from the player's space ship
+
 class Projectile {
     constructor({position, velocity}) {
         this.position = position
@@ -73,12 +103,7 @@ class Projectile {
     }
 }
 
-const player = new Player({
-    position: { x: canvas.width / 2, y: canvas.height / 2 }, 
-    velocity: { x: 0, y: 0 }, 
-})
-
-player.draw()
+// ASTEROID CLASS - Draw asteroids that the player's space ship will avoid or destroy
 
 class Asteroid {
     constructor({position, velocity, radius}) {
@@ -101,6 +126,8 @@ class Asteroid {
         this.position.y += this.velocity.y
     }
 }
+
+// Set a time interval, randomly spawn asteroids from the top, bottom, left and right sides of the canvas
 
 window.setInterval(() => {
     const index = Math.floor(Math.random() * 4)
@@ -152,6 +179,17 @@ window.setInterval(() => {
     console.log(asteroids)
 }, 3000)
 
+// Create the player's space ship in the game using the Player class
+
+const player = new Player({
+    position: { x: canvas.width / 2, y: canvas.height / 2 }, 
+    velocity: { x: 0, y: 0 }, 
+})
+
+player.draw()
+
+// ANIMATION LOOP
+
 function animate() {
     window.requestAnimationFrame(animate)
 
@@ -201,18 +239,9 @@ function animate() {
         else if (keys.a.pressed) player.rotation -= ROTATIONAL_SPEED
 }
 
-const keys = {
-    w: {
-        pressed: false,
-    },
-    a: {
-        pressed: false,
-    },
-    d: {
-        pressed: false,
-    },
-}
 animate()
+
+// EVENT LISTENERS to capture key presses that move the player's space ship or shoot a projectile
 
 window.addEventListener('keydown', (event) => {
     switch (event.code) {
