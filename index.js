@@ -306,6 +306,9 @@ function animate() {
 
             // Pause spawning of asteroids
             clearInterval(intervalID)
+
+            // Display Game Over message to player
+            gameOver();
         }
 
         // Garbage collection for asteroids
@@ -338,6 +341,29 @@ function animate() {
 
     if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED
         else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED
+}
+
+// Game Over message to player
+function gameOver() {
+  c.save();
+
+  // Semi-transparent dark overlay so text stands out
+  c.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Main text
+  c.font = '50px Courier, monospace';
+  c.fillStyle = 'white';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+
+  // Sub-message
+  c.font = '15px Courier, monospace';
+  c.fillStyle = 'white';
+  c.fillText('Refresh to play again', canvas.width / 2, canvas.height / 2 + 35);
+
+  c.restore();
 }
 
 animate()
