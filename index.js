@@ -64,10 +64,11 @@ startImage.onload = () => {
 
 // CONSTANTS used throughout the game
 
-const SHIP_COLOR = 'blue'       // color of the ship
+// const SHIP_COLOR = 'blue'       // color of the ship
 const SPEED = 3                 // foward speed of the ship once put in motion
 const ROTATIONAL_SPEED = 0.05   // rotations spead of the ship
 const FRICTION = 0.97           // how much the ship slows down if not pushed foward
+const PROJECTILE_RADIUS = 3       // how large is the projectiles from the space ship
 
 const keys = {
     up: {
@@ -81,33 +82,120 @@ const keys = {
     },
 }
 
+// STAR CLASS - Creates background of game
+
+class Star {
+    constructor() {
+        this.position = {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+        };
+        
+        this.radius = Math.random() * 1.5 + 0.5; // Sizes between 0.5px and 2px
+        
+        this.velocity = {
+            x: -this.radius * 0.15, // Larger stars drift slightly faster
+            y: 0,
+        };
+        
+        this.opacity = Math.random() * 0.7 + 0.3; // Varying brightness
+    }
+
+    draw() {
+        c.save();
+        c.beginPath();
+        c.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
+        c.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+        c.fill();
+        c.restore();
+    }
+
+    update() {
+        this.draw();
+        this.position.x += this.velocity.x;
+        this.position.y += this.velocity.y;
+
+        // Wrap stars back to the opposite edge when they drift off-screen
+        if (this.position.x < 0) this.position.x = canvas.width;
+        if (this.position.x > canvas.width) this.position.x = 0;
+        if (this.position.y < 0) this.position.y = canvas.height;
+        if (this.position.y > canvas.height) this.position.y = 0;
+    }
+}
+
+// Create 120 stars once when the game loads
+const stars = [];
+for (let i = 0; i < 120; i++) {
+    stars.push(new Star())
+}
+
 // PLAYER CLASS - Draw a space ship that represents the player in space
+
+const shipImage = new Image()
+shipImage.src = './images/space_ship.png'
 
 class Player {
     constructor({ position, velocity }) {
         this.position = position // {x, y}
         this.velocity = velocity
         this.rotation = -Math.PI / 2
+        this.width = 40
+        this.height = 40
     }
-
-    draw() {
-        c.save()
-        c.translate(this.position.x, this.position.y)
-        c.rotate(this.rotation)
-        c.translate(-this.position.x, -this.position.y)
-        
-        c.beginPath()
-        c.moveTo(this.position.x + 30, this.position.y)
-        c.lineTo(this.position.x - 10, this.position.y - 10)
-        c.lineTo(this.position.x - 10, this.position.y + 10)
-        c.closePath()
     
-        c.fillStyle = SHIP_COLOR
-        c.fill()
+    draw() {
 
-        c.strokeStyle= 'white'
-        c.stroke()
-        c.restore()
+        c.save();
+        c.translate(this.position.x, this.position.y);
+        c.rotate(this.rotation);
+        // c.translate(-this.position.x, -this.position.y)
+
+        // If your ship PNG points UP instead of RIGHT in the image file, uncomment the line below:
+        c.rotate(Math.PI / 2);
+
+        if (shipImage.complete && shipImage.naturalWidth > 0) {
+            c.drawImage(
+                shipImage,
+                -this.width / 2,
+                -this.height / 2,
+                this.width,
+                this.height
+            );
+
+            /*
+            c.beginPath()
+            c.moveTo(this.position.x + 30, this.position.y)
+            c.lineTo(this.position.x - 10, this.position.y - 10)
+            c.lineTo(this.position.x - 10, this.position.y + 10)
+            c.closePath()
+        
+            c.fillStyle = SHIP_COLOR
+            c.fill()
+
+            c.strokeStyle= 'white'
+            c.stroke()
+            c.restore()
+            */
+
+        c.restore();
+
+        // Optional: Uncomment your old triangle stroke temporarily to check hitbox alignment
+
+        /*
+        c.save();
+        c.translate(this.position.x, this.position.y);
+        c.rotate(this.rotation);
+        c.beginPath();
+        c.moveTo(30, 0);
+        c.lineTo(-10, -10);
+        c.lineTo(-10, 10);
+        c.closePath();
+        c.strokeStyle = 'lime';
+        c.stroke();
+        c.restore();
+        */
+
+        }
     }
 
     update() {
@@ -144,7 +232,7 @@ const player = new Player({
     velocity: { x: 0, y: 0 }, 
 })
 
-player.draw()
+// player.draw()
 
 // PROJECTILE CLASS - Draw projectiles that will spawn from the player's space ship
 
@@ -152,7 +240,7 @@ class Projectile {
     constructor({position, velocity}) {
         this.position = position
         this.velocity = velocity
-        this.radius = 5
+        this.radius = PROJECTILE_RADIUS
     }
 
     draw() {
@@ -349,6 +437,11 @@ function animate() {
 
     c.fillStyle = 'black'
     c.fillRect(0, 0, canvas.width, canvas.height)
+
+    // Draw and move the starfield in the background
+    for (let i = 0; i < stars.length; i++) {
+        stars[i].update()
+    }
 
     player.update()
 
