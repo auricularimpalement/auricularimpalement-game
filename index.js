@@ -4,6 +4,8 @@
  * Description: Journey the universe and travel to various planets that each have a mystery to solve.
  */
 
+const version = 'v0.10'
+
 // CREATE THE CANVAS
 
 const canvas = document.querySelector('canvas')
@@ -54,6 +56,7 @@ function drawStartScreen() {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText('Press Enter to Start', canvas.width / 2, canvas.height - 60);
+    c.fillText(version, canvas.width / 2, canvas.height - 40);
     c.restore();
 }
 
@@ -64,11 +67,11 @@ startImage.onload = () => {
 
 // CONSTANTS used throughout the game
 
-// const SHIP_COLOR = 'blue'       // color of the ship
+// const SHIP_COLOR = 'blue'    // color of the ship
 const SPEED = 3                 // foward speed of the ship once put in motion
 const ROTATIONAL_SPEED = 0.05   // rotations spead of the ship
 const FRICTION = 0.97           // how much the ship slows down if not pushed foward
-const PROJECTILE_RADIUS = 3       // how large is the projectiles from the space ship
+const PROJECTILE_RADIUS = 3     // how large is the projectiles from the space ship
 
 const keys = {
     up: {
@@ -81,6 +84,29 @@ const keys = {
         pressed: false,
     },
 }
+
+// Create joystick
+
+const joystick = {
+    active: false,
+    thrusting: false,
+    pointerId: null,
+    baseX: canvas.width - 100,   // Bottom-right position
+    baseY: canvas.height - 100,
+    stickX: canvas.width - 100,
+    stickY: canvas.height - 100,
+    outerRadius: 55,             // Outer ring size
+    innerRadius: 22,             // Inner thumb knob size
+    deadzone: 12                 // Minimum drag before moving
+};
+
+const fireButton = {
+    x: 100,                      // Bottom-left position
+    y: canvas.height - 100,
+    radius: 45,
+    pressed: false
+};
+
 
 // STAR CLASS - Creates background of game
 
@@ -430,6 +456,45 @@ function isPointOnLineSegment(x, y, start, end) {
   )
 }
 
+// Function to draw controls for touch
+
+function drawControls() {
+  c.save();
+
+  // --- LEFT: Fire Button ---
+  c.beginPath();
+  c.arc(fireButton.x, fireButton.y, fireButton.radius, 0, Math.PI * 2);
+  c.fillStyle = fireButton.pressed
+    ? 'rgba(255, 80, 80, 0.45)'
+    : 'rgba(255, 255, 255, 0.12)';
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  c.stroke();
+
+  c.font = 'bold 14px Courier, monospace';
+  c.fillStyle = 'rgba(255, 255, 255, 0.8)';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('FIRE', fireButton.x, fireButton.y);
+
+  // --- RIGHT: 360-Degree Joystick ---
+  c.beginPath();
+  c.arc(joystick.baseX, joystick.baseY, joystick.outerRadius, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  c.stroke();
+
+  c.beginPath();
+  c.arc(joystick.stickX, joystick.stickY, joystick.innerRadius, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  c.fill();
+
+  c.restore();
+}
+
 // ANIMATION LOOP
 
 function animate() {
@@ -507,6 +572,22 @@ function animate() {
 
     if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED
         else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED
+
+    // Joystick for touch
+
+    if (keys.up.pressed || joystick.thrusting) {
+        player.velocity.x = Math.cos(player.rotation) * SPEED;
+        player.velocity.y = Math.sin(player.rotation) * SPEED;
+    } else {
+        player.velocity.x *= FRICTION;
+        player.velocity.y *= FRICTION;
+    }
+
+    if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED;
+    else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED;
+
+    // Draw touch controls last so they stay on top
+    drawControls();
 }
 
 // Game Over message to player
@@ -582,3 +663,82 @@ window.addEventListener('keydown', (event) => {
     startGame();
   }
 });
+
+// TOUCH EVENT LISTENERS
+
+function updateJoystickAim() {
+    const dx = joystick.stickX - joystick.baseX;
+    const dy = joystick.stickY - joystick.baseY;
+    const distance = Math.hypot(dx, dy);
+
+  // Stop thrusting if thumb is inside the center deadzone
+  if (distance < joystick.deadzone) {
+    joystick.thrusting = false;
+    return;
+  }
+
+  // Point the ship directly toward the 360-degree angle of the thumb
+  player.rotation = Math.atan2(dy, dx);
+  joystick.thrusting = true;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!gameStarted) return;
+
+  // LEFT HALF -> Fire Projectile
+  if (e.clientX < canvas.width / 2) {
+    fireButton.pressed = true;
+    fireProjectile(); // Call your projectile-spawning function
+    setTimeout(() => {
+      fireButton.pressed = false;
+    }, 100);
+    return;
+  }
+
+  // RIGHT HALF -> Activate 360-Degree Joystick
+  if (e.clientX >= canvas.width / 2 && !joystick.active) {
+    joystick.active = true;
+    joystick.pointerId = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+
+    joystick.baseX = e.clientX;
+    joystick.baseY = e.clientY;
+    joystick.stickX = e.clientX;
+    joystick.stickY = e.clientY;
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+
+  const dx = e.clientX - joystick.baseX;
+  const dy = e.clientY - joystick.baseY;
+  const distance = Math.hypot(dx, dy);
+
+  // Keep the inner thumb knob inside the outer ring
+  if (distance > joystick.outerRadius) {
+    const angle = Math.atan2(dy, dx);
+    joystick.stickX = joystick.baseX + Math.cos(angle) * joystick.outerRadius;
+    joystick.stickY = joystick.baseY + Math.sin(angle) * joystick.outerRadius;
+  } else {
+    joystick.stickX = e.clientX;
+    joystick.stickY = e.clientY;
+  }
+
+  updateJoystickAim();
+});
+
+function resetJoystick(e) {
+  if (e.pointerId !== joystick.pointerId) return;
+
+  joystick.active = false;
+  joystick.thrusting = false;
+  joystick.pointerId = null;
+  joystick.baseX = canvas.width - 100;
+  joystick.baseY = canvas.height - 100;
+  joystick.stickX = joystick.baseX;
+  joystick.stickY = joystick.baseY;
+}
+
+canvas.addEventListener('pointerup', resetJoystick);
+canvas.addEventListener('pointercancel', resetJoystick);
