@@ -173,21 +173,40 @@ class Projectile {
 const projectiles = []
 const P_SPEED = 5 // Projectile speed
 
+// Load asteroid image
+const asteroidImage = new Image();
+asteroidImage.src = './images/asteroid.png';
+
 // ASTEROID CLASS - Draw asteroids that the player's space ship will avoid or destroy
 
 class Asteroid {
-    constructor({position, velocity, radius}) {
-        this.position = position
-        this.velocity = velocity
-        this.radius = radius
+    
+    constructor({ position, velocity, radius }) {
+        this.position = position;
+        this.velocity = velocity;
+        this.radius = radius;
     }
 
     draw() {
-        c.beginPath()
-        c.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2, false)
-        c.closePath()
-        c.strokeStyle = 'white'
-        c.stroke()
+        // Draw the rock image centered on the circle's position
+        if (asteroidImage.complete && asteroidImage.naturalWidth > 0) {
+            c.drawImage(
+                asteroidImage,
+                this.position.x - this.radius, // Top-left X
+                this.position.y - this.radius, // Top-left Y
+                this.radius * 2,               // Width (diameter)
+                this.radius * 2                // Height (diameter)
+            );
+        }
+
+    // Test circle outline visible temporarily to verify hitbox alignment
+    
+    /*
+    c.beginPath();
+    c.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2, false);
+    c.strokeStyle = 'red';
+    c.stroke();
+    */
     }
 
     update() {
