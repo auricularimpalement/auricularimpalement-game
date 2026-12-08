@@ -17,6 +17,51 @@ canvas.height = window.innerHeight
 c.fillStyle = 'black'
 c.fillRect(0, 0, canvas.width, canvas.height)
 
+// CREATE START SCREEN
+
+// Set a variable to determine if the game has started, in progress, or has ended
+let gameStarted = false;
+
+// Load start screen image
+const startImage = new Image();
+startImage.src = './images/auricular_impalement_logo.jpg';
+
+// Show start screen until player starts
+drawStartScreen()
+console.log('Game not started')
+
+// Function to draw the start screen
+
+function drawStartScreen() {
+    // Only draw if the game hasn't started yet
+    if (gameStarted) return;
+
+    c.fillStyle = 'black';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Scale image to fit inside the canvas without stretching
+    const scale = Math.min(canvas.width / startImage.width, canvas.height / startImage.height);
+    const width = startImage.width * scale;
+    const height = startImage.height * scale;
+    const x = (canvas.width - width) / 2;
+    const y = (canvas.height - height) / 2;
+
+    c.drawImage(startImage, x, y, width, height);
+
+    c.save();
+    c.font = '15px Courier, monospace';
+    c.fillStyle = 'white';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('Press Enter to Start', canvas.width / 2, canvas.height - 60);
+    c.restore();
+}
+
+// Wait for the image to load before drawing it
+startImage.onload = () => {
+  drawStartScreen();
+};
+
 // CONSTANTS used throughout the game
 
 const SHIP_COLOR = 'blue'       // color of the ship
@@ -154,53 +199,63 @@ class Asteroid {
 
 // Set a time interval, randomly spawn asteroids from the top, bottom, left and right sides of the canvas
 
-const intervalID = window.setInterval(() => {
-    const index = Math.floor(Math.random() * 4)
-    let x, y
-    let vx, vy
-    let radius = 50 * Math.random() + 10
+let intervalID;
 
-    switch (index) {
-        case 0: // left side of the screen
-            x = 0 - radius
-            y = 0 - Math.random() * canvas.height
-            vx = 1
-            vy = 0
-            break
-        case 1: // bottom of the screen
-            x = Math.random() * canvas.width
-            y = canvas.height + radius
-            vx = 0
-            vy = -1
-            break
-       case 2: // right side of the screen
-            x = canvas.width + radius
-            y = Math.random() * canvas.height
-            vx = -1
-            vy = 0
-            break
-       case 3: // top of the screen
-            x = Math.random() * canvas.width
-            y = 0 - radius
-            vx = 0
-            vy = 1
-            break
-    }
+function startGame() {
+  
+    // Start spawning asteroids
+    intervalID = window.setInterval(() => {
 
-    asteroids.push(
-        new Asteroid({
-            position: {
-                x: x,
-                y: y,
-            },
-            velocity: {
-                x: vx,
-                y: vy,
-            },
-            radius,
-        })
-    )
-}, 3000)
+        const index = Math.floor(Math.random() * 4)
+        let x, y
+        let vx, vy
+        let radius = 50 * Math.random() + 10
+
+        switch (index) {
+            case 0: // left side of the screen
+                x = 0 - radius
+                y = 0 - Math.random() * canvas.height
+                vx = 1
+                vy = 0
+                break
+            case 1: // bottom of the screen
+                x = Math.random() * canvas.width
+                y = canvas.height + radius
+                vx = 0
+                vy = -1
+                break
+            case 2: // right side of the screen
+                x = canvas.width + radius
+                y = Math.random() * canvas.height
+                vx = -1
+                vy = 0
+                break
+            case 3: // top of the screen
+                x = Math.random() * canvas.width
+                y = 0 - radius
+                vx = 0
+                vy = 1
+                break
+            }
+
+        asteroids.push(
+            new Asteroid({
+                position: {
+                    x: x,
+                    y: y,
+                },
+                velocity: {
+                    x: vx,
+                    y: vy,
+                },
+                radius,
+            })
+        )
+    }, 3000)
+
+  // Start the animation loop
+  animate();
+}
 
 const asteroids = []
 
@@ -365,8 +420,6 @@ function gameOver() {
   c.restore();
 }
 
-animate()
-
 // EVENT LISTENERS to capture key presses that move the player's space ship or shoot a projectile
 
 window.addEventListener('keydown', (event) => {
@@ -410,3 +463,10 @@ window.addEventListener('keyup', (event) => {
         break
     }
 })
+
+// Start with Enter
+window.addEventListener('keydown', (event) => {
+  if (!gameStarted && (event.code === 'Enter')) {
+    startGame();
+  }
+});
