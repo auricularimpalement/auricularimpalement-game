@@ -55,7 +55,7 @@ function drawStartScreen() {
     c.fillStyle = 'white';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('Press Enter to Start', canvas.width / 2, canvas.height - 60);
+    c.fillText('Press Enter or Tap to Start', canvas.width / 2, canvas.height - 60);
     c.fillText(version, canvas.width / 2, canvas.height - 40);
     c.restore();
 }
@@ -336,6 +336,9 @@ let intervalID;
 
 function startGame() {
   
+    if (gameStarted) return;
+    gameStarted = true;
+
     // Start spawning asteroids
     intervalID = window.setInterval(() => {
 
@@ -627,21 +630,25 @@ window.addEventListener('keydown', (event) => {
         keys.right.pressed = true
         break
     case 'Space':
-        projectiles.push(new Projectile({
-            position: {
-                x: player.position.x + Math.cos(player.rotation) * 30,
-                y: player.position.y + Math.sin(player.rotation) * 30,
-            },
-            velocity: {
-                x: Math.cos(player.rotation) * P_SPEED,
-                y: Math.sin(player.rotation) * P_SPEED,
-            }
-        }
-        ))
-
+        launchProjectile()
         break
     }
     })
+
+function launchProjectile() {
+    projectiles.push(new Projectile({
+                position: {
+                    x: player.position.x + Math.cos(player.rotation) * 30,
+                    y: player.position.y + Math.sin(player.rotation) * 30,
+                },
+                velocity: {
+                    x: Math.cos(player.rotation) * P_SPEED,
+                    y: Math.sin(player.rotation) * P_SPEED,
+                }
+            }
+        )
+    )
+}
 
 window.addEventListener('keyup', (event) => {
     switch (event.code) {
@@ -683,29 +690,34 @@ function updateJoystickAim() {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!gameStarted) return;
 
-  // LEFT HALF -> Fire Projectile
-  if (e.clientX < canvas.width / 2) {
-    fireButton.pressed = true;
-    fireProjectile(); // Call your projectile-spawning function
-    setTimeout(() => {
-      fireButton.pressed = false;
-    }, 100);
+    // 1. START SCREEN: Tap anywhere on the screen to start
+    if (!gameStarted) {
+        startGame();
+    return; // Prevents that first tap from firing a shot or grabbing the joystick
+    }
+
+    // 2. GAMEPLAY - LEFT HALF -> Fire Projectile
+    if (e.clientX < canvas.width / 2) {
+        fireButton.pressed = true;
+        launchProjectile();
+        setTimeout(() => {
+            fireButton.pressed = false;
+        }, 100);
     return;
-  }
+    }
 
-  // RIGHT HALF -> Activate 360-Degree Joystick
-  if (e.clientX >= canvas.width / 2 && !joystick.active) {
-    joystick.active = true;
-    joystick.pointerId = e.pointerId;
-    canvas.setPointerCapture(e.pointerId);
+    // 3. GAMEPLAY - RIGHT HALF -> Activate 360-Degree Joystick
+    if (e.clientX >= canvas.width / 2 && !joystick.active) {
+        joystick.active = true;
+        joystick.pointerId = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
 
-    joystick.baseX = e.clientX;
-    joystick.baseY = e.clientY;
-    joystick.stickX = e.clientX;
-    joystick.stickY = e.clientY;
-  }
+        joystick.baseX = e.clientX;
+        joystick.baseY = e.clientY;
+        joystick.stickX = e.clientX;
+        joystick.stickY = e.clientY;
+    }
 });
 
 canvas.addEventListener('pointermove', (e) => {
