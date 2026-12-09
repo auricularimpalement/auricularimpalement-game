@@ -30,7 +30,6 @@ startImage.src = './images/auricular_impalement_logo.jpg';
 
 // Show start screen until player starts
 drawStartScreen()
-console.log('Game not started')
 
 // Function to draw the start screen
 
@@ -350,6 +349,7 @@ class Asteroid {
 // Set a time interval, randomly spawn asteroids from the top, bottom, left and right sides of the canvas
 
 let intervalID;
+let planetIntervalID
 
 function startGame() {
   
@@ -405,6 +405,15 @@ function startGame() {
             })
         )
     }, 3000)
+
+// Add your planet interval right next to it (e.g., every 15 seconds):
+planetIntervalID = window.setInterval(() => {
+    spawnNextPlanet()
+
+    if (availablePlanets.length === 0) {
+        clearInterval(planetIntervalID)
+    }
+}, 15000)
 
   // Start the animation loop
   animate();
@@ -528,6 +537,22 @@ function animate() {
         stars[i].update()
     }
 
+    // Draw and move planets in the background
+    for (let i = planets.length - 1; i >= 0; i--) {
+        const planet = planets[i]
+        planet.update()
+
+        // Garbage collection once the planet drifts off-screen
+        if (
+            planet.position.x + planet.radius < 0 ||
+            planet.position.x - planet.radius > canvas.width ||
+            planet.position.y - planet.radius > canvas.height ||
+            planet.position.y + planet.radius < 0
+        ) {
+            planets.splice(i, 1)
+        }
+    }
+
     player.update()
 
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -557,6 +582,9 @@ function animate() {
 
             // Pause spawning of asteroids
             clearInterval(intervalID)
+
+            // Pause spawning of planets
+            clearInterval(planetIntervalID)
 
             // Display Game Over message to player
             gameOver();
