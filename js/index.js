@@ -4,12 +4,16 @@
  * Description: Journey the universe and travel to various planets that each have a mystery to solve.
  */
 
-const version = 'v0.10'
+const version = 'v0.11'
 
 // CREATE THE CANVAS
 
 const canvas = document.querySelector('canvas')
 const c = canvas.getContext('2d')
+
+// Create and set score
+
+let playerScore = 0
 
 // Set the canvas size to fill up the current window and set a background
 
@@ -524,6 +528,29 @@ function drawControls() {
   c.restore();
 }
 
+// SCORE functions
+
+function updateScore(radius) {
+    // Award more points for smaller asteroids
+    if (radius > 40) {
+        playerScore += 50
+    } else if (radius > 20) {
+        playerScore += 100
+    } else {
+        playerScore += 200
+    }
+}
+
+function drawScore() {
+    c.save()
+    c.fillStyle = 'white'
+    c.font = '24px "Courier New", Courier, monospace'
+    c.textAlign = 'left'
+    c.textBaseline = 'top'
+    c.fillText(`SCORE: ${playerScore}`, 20, 20)
+    c.restore()
+}
+
 // ANIMATION LOOP
 
 function animate() {
@@ -617,8 +644,11 @@ function animate() {
                     }
                 }
 
+                updateScore(asteroid.radius)
                 asteroids.splice(i, 1)
                 projectiles.splice(j, 1)
+
+                console.log(playerScore)
                 break // Exit the projectile loop since this asteroid is gone
             }
         }
@@ -649,8 +679,11 @@ function animate() {
     if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED;
     else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED;
 
+    // Draw player's score
+    drawScore()
+
     // Draw touch controls last so they stay on top
-    drawControls();
+    drawControls()
 }
 
 // Game Over message to player
