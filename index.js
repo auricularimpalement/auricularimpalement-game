@@ -176,7 +176,6 @@ class Player {
         c.rotate(this.rotation);
         // c.translate(-this.position.x, -this.position.y)
 
-        // If your ship PNG points UP instead of RIGHT in the image file, uncomment the line below:
         c.rotate(Math.PI / 2);
 
         if (shipImage.complete && shipImage.naturalWidth > 0) {
@@ -225,9 +224,27 @@ class Player {
     }
 
     update() {
-        this.draw()
         this.position.x += this.velocity.x
         this.position.y += this.velocity.y
+
+        const halfWidth = this.width / 2
+        const halfHeight = this.height / 2
+
+        // Horizontal wrap with buffer
+        if (this.position.x < -halfWidth) {
+            this.position.x = canvas.width + halfWidth
+        } else if (this.position.x > canvas.width + halfWidth) {
+            this.position.x = -halfWidth
+        }
+
+        // Vertical wrap with buffer
+        if (this.position.y < -halfHeight) {
+            this.position.y = canvas.height + halfHeight
+        } else if (this.position.y > canvas.height + halfHeight) {
+            this.position.y = -halfHeight
+        }
+
+        this.draw()
     }
 
     getVertices() {
@@ -545,6 +562,39 @@ function animate() {
             gameOver();
         }
 
+        // Determine if projectile hits asteroid
+        for (let j = projectiles.length - 1; j >= 0; j--) {
+            const projectile = projectiles[j]
+
+            if (collision(asteroid, projectile)) {
+                // Split asteroid if it's larger than the minimum radius
+                if (asteroid.radius > 15) {
+                    for (let k = 0; k < 2; k++) {
+                        const angle = Math.random() * Math.PI * 2
+                        const speed = Math.random() * 2 + 1
+
+                        asteroids.push(
+                            new Asteroid({
+                                position: {
+                                    x: asteroid.position.x,
+                                    y: asteroid.position.y
+                                },
+                                velocity: {
+                                    x: Math.cos(angle) * speed,
+                                    y: Math.sin(angle) * speed
+                                },
+                                radius: asteroid.radius / 2
+                            })
+                        )
+                    }
+                }
+
+                asteroids.splice(i, 1)
+                projectiles.splice(j, 1)
+                break // Exit the projectile loop since this asteroid is gone
+            }
+        }
+
         // Garbage collection for asteroids
         if (asteroid.position.x + asteroid.radius < 0 ||
             asteroid.position.x - asteroid.radius > canvas.width ||
@@ -553,24 +603,6 @@ function animate() {
         ) {
             asteroids.splice(i, 1)
         }
-
-        // Determine if projectile hits asteroid
-        for (let j = projectiles.length - 1; j >= 0; j--) {
-            const projectile = projectiles[j]
-
-            if (collision(asteroid, projectile)) {
-                asteroids.splice(i, 1)
-                projectiles.splice(j, 1)
-            }
-        }
-    }
-
-    if (keys.up.pressed) {
-        player.velocity.x = Math.cos(player.rotation) * SPEED
-        player.velocity.y = Math.sin(player.rotation) * SPEED
-    } else if (!keys.up.pressed) {
-        player.velocity.x *= FRICTION // decelerate
-        player.velocity.y *= FRICTION // decelerate
     }
 
     if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED
@@ -595,25 +627,25 @@ function animate() {
 
 // Game Over message to player
 function gameOver() {
-  c.save();
+    c.save();
 
-  // Semi-transparent dark overlay so text stands out
-  c.fillStyle = 'rgba(0, 0, 0, 0.65)';
-  c.fillRect(0, 0, canvas.width, canvas.height);
+    // Semi-transparent dark overlay so text stands out
+    c.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    c.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Main text
-  c.font = '50px Courier, monospace';
-  c.fillStyle = 'white';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+    // Main text
+    c.font = '50px Courier, monospace';
+    c.fillStyle = 'white';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
 
-  // Sub-message
-  c.font = '15px Courier, monospace';
-  c.fillStyle = 'white';
-  c.fillText('Refresh to play again', canvas.width / 2, canvas.height / 2 + 35);
+    // Sub-message
+    c.font = '15px Courier, monospace';
+    c.fillStyle = 'white';
+    c.fillText('Refresh to play again', canvas.width / 2, canvas.height / 2 + 35);
 
-  c.restore();
+    c.restore();
 }
 
 // EVENT LISTENERS to capture key presses that move the player's space ship or shoot a projectile
