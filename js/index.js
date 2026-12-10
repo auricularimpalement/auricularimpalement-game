@@ -4,7 +4,7 @@
  * Description: Journey the universe and travel to various planets that each have a mystery to solve.
  */
 
-const version = 'v0.11'
+const version = 'v0.12'
 
 // CREATE THE CANVAS
 
@@ -46,15 +46,15 @@ function drawStartScreen() {
 
     // Scale image to fit inside the canvas without stretching
     const scale = Math.min(canvas.width / startImage.width, canvas.height / startImage.height);
-    const width = startImage.width * scale;
-    const height = startImage.height * scale;
+    const width = startImage.width * scale * 0.5;
+    const height = startImage.height * scale * 0.5;
     const x = (canvas.width - width) / 2;
     const y = (canvas.height - height) / 2;
 
     c.drawImage(startImage, x, y, width, height);
 
     c.save();
-    c.font = '15px Courier, monospace';
+    c.font = '20px Courier, monospace';
     c.fillStyle = 'white';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
@@ -68,13 +68,18 @@ startImage.onload = () => {
   drawStartScreen();
 };
 
-// CONSTANTS used throughout the game
+// CONSTANTS and VARIABLES used throughout the game
 
 // const SHIP_COLOR = 'blue'    // color of the ship
 const SPEED = 3                 // foward speed of the ship once put in motion
 const ROTATIONAL_SPEED = 0.05   // rotations spead of the ship
 const FRICTION = 0.97           // how much the ship slows down if not pushed foward
 const PROJECTILE_RADIUS = 3     // how large is the projectiles from the space ship
+
+let asteroidSpeedMultiplier = 1
+let scoreIncrement = 500
+let speedIncrement = 0.1
+const MAX_SPEED_MULTIPLIER = 3  // Caps speed at 3x original speed
 
 const keys = {
     up: {
@@ -91,6 +96,21 @@ const keys = {
 // Create joystick
 
 const joystick = {
+  active: false,
+  pointerId: null,
+  baseX: canvas.width - 100,
+  baseY: canvas.height - 100,
+  stickX: canvas.width - 100,
+  stickY: canvas.height - 100,
+  outerRadius: 55,
+  innerRadius: 22,
+  deadzone: 8,         // Smaller deadzone for finer micro-adjustments
+  thrustPower: 0,      // Smooth analog value from 0.0 to 1.0
+  targetRotation: null // Angle the ship should smoothly turn toward
+};
+
+/*
+const joystick = {
     active: false,
     thrusting: false,
     pointerId: null,
@@ -102,6 +122,7 @@ const joystick = {
     innerRadius: 22,             // Inner thumb knob size
     deadzone: 12                 // Minimum drag before moving
 };
+*/
 
 const fireButton = {
     x: 100,                      // Bottom-left position
@@ -350,6 +371,21 @@ class Asteroid {
     }
 }
 
+const asteroids = []
+
+function randomAngle(baseAngle) {
+
+    // Add a random spread of up to ±45 degrees (±Math.PI / 4) so it enters at an angle
+    const spread = (Math.random() - 0.5) * (Math.PI / 2)
+    const angle = baseAngle + spread
+
+    const speed = (Math.random() * 1.0 + 0.5)
+    const vx = Math.cos(angle) * speed
+    const vy = Math.sin(angle) * speed
+
+    return { vx, vy }
+}
+
 // Set a time interval, randomly spawn asteroids from the top, bottom, left and right sides of the canvas
 
 let intervalID;
@@ -363,51 +399,56 @@ function startGame() {
     // Start spawning asteroids
     intervalID = window.setInterval(() => {
 
-        const index = Math.floor(Math.random() * 4)
-        let x, y
-        let vx, vy
-        let radius = 50 * Math.random() + 10
+        // Spawn 1 asteroid at 0 pts, 2 at 1000 pts, 3 at 2000 pts (capped at 4)
+        const spawnCount = Math.min(1 + Math.floor(playerScore / 1000), 4)
 
-        switch (index) {
-            case 0: // left side of the screen
-                x = 0 - radius
-                y = 0 - Math.random() * canvas.height
-                vx = 1
-                vy = 0
-                break
-            case 1: // bottom of the screen
-                x = Math.random() * canvas.width
-                y = canvas.height + radius
-                vx = 0
-                vy = -1
-                break
-            case 2: // right side of the screen
-                x = canvas.width + radius
-                y = Math.random() * canvas.height
-                vx = -1
-                vy = 0
-                break
-            case 3: // top of the screen
-                x = Math.random() * canvas.width
-                y = 0 - radius
-                vx = 0
-                vy = 1
-                break
+        for (let n = 0; n < spawnCount; n++) {
+
+            const index = Math.floor(Math.random() * 4)
+            let x, y
+            // let vx, vy
+            let baseAngle
+            let radius = 50 * Math.random() + 10
+
+            switch (index) {
+                case 0: // left side of the screen
+                    x = 0 - radius
+                    y = Math.random() * canvas.height
+                    baseAngle = 0
+                    break
+                case 1: // bottom of the screen
+                    x = Math.random() * canvas.width
+                    y = canvas.height + radius
+                    baseAngle = -Math.PI / 2
+                    break
+                case 2: // right side of the screen
+                    x = canvas.width + radius
+                    y = Math.random() * canvas.height
+                    baseAngle = Math.PI
+                    break
+                case 3: // top of the screen
+                    x = Math.random() * canvas.width
+                    y = 0 - radius
+                    baseAngle = Math.PI / 2
+                    break
             }
 
-        asteroids.push(
-            new Asteroid({
-                position: {
-                    x: x,
-                    y: y,
-                },
-                velocity: {
-                    x: vx,
-                    y: vy,
-                },
-                radius,
-            })
-        )
+            const { vx, vy } = randomAngle(baseAngle)
+
+            asteroids.push(
+                new Asteroid({
+                    position: {
+                        x: x,
+                        y: y,
+                    },
+                    velocity: {
+                        x: vx * asteroidSpeedMultiplier,
+                        y: vy * asteroidSpeedMultiplier,
+                    },
+                    radius,
+                })
+            )
+        }
     }, 3000)
 
 // Add your planet interval right next to it (e.g., every 15 seconds):
@@ -422,8 +463,6 @@ planetIntervalID = window.setInterval(() => {
   // Start the animation loop
   animate();
 }
-
-const asteroids = []
 
 // OBJECT COLLISION FUNCTION that monitors when a projectile collides with an asteroid
 
@@ -539,6 +578,9 @@ function updateScore(radius) {
     } else {
         playerScore += 200
     }
+
+    // Increase speed of asteroids when acheiving a certain score
+    asteroidSpeedMultiplier = Math.min(1 + (playerScore / scoreIncrement) * speedIncrement, MAX_SPEED_MULTIPLIER)
 }
 
 function drawScore() {
@@ -635,8 +677,8 @@ function animate() {
                                     y: asteroid.position.y
                                 },
                                 velocity: {
-                                    x: Math.cos(angle) * speed,
-                                    y: Math.sin(angle) * speed
+                                    x: Math.cos(angle) * speed * asteroidSpeedMultiplier,
+                                    y: Math.sin(angle) * speed * asteroidSpeedMultiplier
                                 },
                                 radius: asteroid.radius / 2
                             })
@@ -654,10 +696,10 @@ function animate() {
         }
 
         // Garbage collection for asteroids
-        if (asteroid.position.x + asteroid.radius < 0 ||
-            asteroid.position.x - asteroid.radius > canvas.width ||
-            asteroid.position.y - asteroid.radius > canvas.height ||
-            asteroid.position.y + asteroid.radius  < 0
+        if (asteroid.position.x + asteroid.radius < -50 ||
+            asteroid.position.x - asteroid.radius > canvas.width + 50 ||
+            asteroid.position.y - asteroid.radius > canvas.height + 50 ||
+            asteroid.position.y + asteroid.radius  < -50
         ) {
             asteroids.splice(i, 1)
         }
@@ -668,6 +710,37 @@ function animate() {
 
     // Joystick for touch
 
+    // Smoothly rotate toward joystick angle (or use keyboard arrows)
+    if (joystick.active && joystick.targetRotation !== null) {
+
+        let angleDiff = joystick.targetRotation - player.rotation;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+        // Turn smoothly at a fast, responsive rate (adjust 0.18 higher/lower to taste)
+        player.rotation += angleDiff * 0.18;
+    } else {
+        if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED;
+        else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED;
+    }
+
+    // Apply smooth analog thrust (or full thrust for keyboard ArrowUp)
+    if (keys.up.pressed) {
+
+        player.velocity.x = Math.cos(player.rotation) * SPEED;
+        player.velocity.y = Math.sin(player.rotation) * SPEED;
+    
+    } else if (joystick.thrustPower > 0) {
+    
+        player.velocity.x = Math.cos(player.rotation) * (SPEED * joystick.thrustPower);
+        player.velocity.y = Math.sin(player.rotation) * (SPEED * joystick.thrustPower);
+    
+    } else {
+        player.velocity.x *= FRICTION;
+        player.velocity.y *= FRICTION;
+    }
+
+    /*
     if (keys.up.pressed || joystick.thrusting) {
         player.velocity.x = Math.cos(player.rotation) * SPEED;
         player.velocity.y = Math.sin(player.rotation) * SPEED;
@@ -675,6 +748,9 @@ function animate() {
         player.velocity.x *= FRICTION;
         player.velocity.y *= FRICTION;
     }
+    */
+
+    // For keyboard keys
 
     if (keys.right.pressed) player.rotation += ROTATIONAL_SPEED;
     else if (keys.left.pressed) player.rotation -= ROTATIONAL_SPEED;
@@ -771,6 +847,27 @@ function updateJoystickAim() {
     const dy = joystick.stickY - joystick.baseY;
     const distance = Math.hypot(dx, dy);
 
+    if (distance <= joystick.deadzone) {
+        joystick.thrustPower = 0;
+        joystick.targetRotation = null; // Keep current ship angle when centered
+        return;
+    }
+
+    // Smoothly scale thrust from 0.0 at the deadzone edge to 1.0 at the outer ring
+    const effectiveDistance = Math.min(distance - joystick.deadzone, joystick.outerRadius - joystick.deadzone);
+    const maxEffectiveDistance = joystick.outerRadius - joystick.deadzone;
+    joystick.thrustPower = effectiveDistance / maxEffectiveDistance;
+
+    // Store the desired angle instead of snapping immediately
+    joystick.targetRotation = Math.atan2(dy, dx);
+}
+
+/*
+function updateJoystickAim() {
+    const dx = joystick.stickX - joystick.baseX;
+    const dy = joystick.stickY - joystick.baseY;
+    const distance = Math.hypot(dx, dy);
+
   // Stop thrusting if thumb is inside the center deadzone
   if (distance < joystick.deadzone) {
     joystick.thrusting = false;
@@ -781,6 +878,7 @@ function updateJoystickAim() {
   player.rotation = Math.atan2(dy, dx);
   joystick.thrusting = true;
 }
+*/
 
 canvas.addEventListener('pointerdown', (e) => {
 
@@ -837,8 +935,9 @@ function resetJoystick(e) {
   if (e.pointerId !== joystick.pointerId) return;
 
   joystick.active = false;
-  joystick.thrusting = false;
   joystick.pointerId = null;
+  joystick.thrustPower = 0;
+  joystick.targetRotation = null;
   joystick.baseX = canvas.width - 100;
   joystick.baseY = canvas.height - 100;
   joystick.stickX = joystick.baseX;
