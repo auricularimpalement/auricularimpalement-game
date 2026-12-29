@@ -2,7 +2,7 @@
 
 const planetConfigs = [
     {
-        name: 'Netpune',
+        name: 'Neptune',
         radius: 60,
         imageSrc: './images/neptune.png',
         speed: 0.6

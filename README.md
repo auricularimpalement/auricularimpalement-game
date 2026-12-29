@@ -20,7 +20,8 @@ Auricular Impalement is a browser game written in plain JavaScript and HTML5 Can
 - Asteroid speed and spawn count increase as your score goes up
 - Planets (Neptune, Venus, Mercury) that drift across the screen
 - Scrolling starfield background
-- Collision detection between the ship and asteroids, with a **Game Over** screen
+- Collision detection between the ship and asteroids, with a **Game Over** screen showing your final score
+- Restart after Game Over with **Enter** or a **tap**, no page refresh needed
 - Score display
 - Mobile touch controls: fire button and analog 360° joystick
 
@@ -30,7 +31,6 @@ Auricular Impalement is a browser game written in plain JavaScript and HTML5 Can
 - **Agni**, the first planet: a top-down adventure with NPC dialogue, exploration, and combat
 - Artifacts to find
 - Full point system (see below)
-- Restart without refreshing the page
 
 ---
 

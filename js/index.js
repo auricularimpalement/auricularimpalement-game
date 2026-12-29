@@ -27,6 +27,8 @@ c.fillRect(0, 0, canvas.width, canvas.height)
 
 // Set a variable to determine if the game has started, in progress, or has ended
 let gameStarted = false;
+let gameIsOver = false;
+let canRestart = false; // Short delay after Game Over so a stray tap/key doesn't instantly restart
 
 // Load start screen image
 const startImage = new Image();
@@ -657,6 +659,9 @@ function animate() {
 
             // Display Game Over message to player
             gameOver();
+
+            // Stop processing this frame so nothing draws over the Game Over screen
+            return;
         }
 
         // Determine if projectile hits asteroid
@@ -764,6 +769,12 @@ function animate() {
 
 // Game Over message to player
 function gameOver() {
+    gameIsOver = true;
+    canRestart = false;
+    setTimeout(() => {
+        canRestart = true;
+    }, 1000);
+
     c.save();
 
     // Semi-transparent dark overlay so text stands out
@@ -777,12 +788,40 @@ function gameOver() {
     c.textBaseline = 'middle';
     c.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
 
+    // Final score
+    c.font = '24px Courier, monospace';
+    c.fillText(`SCORE: ${playerScore}`, canvas.width / 2, canvas.height / 2 + 30);
+
     // Sub-message
     c.font = '15px Courier, monospace';
     c.fillStyle = 'white';
-    c.fillText('Refresh to play again', canvas.width / 2, canvas.height / 2 + 35);
+    c.fillText('Press Enter or Tap to Play Again', canvas.width / 2, canvas.height / 2 + 70);
 
     c.restore();
+}
+
+// Reset everything back to its starting state and begin a new run
+function restartGame() {
+    if (!gameIsOver || !canRestart) return;
+
+    // Clear everything on screen
+    asteroids.length = 0;
+    projectiles.length = 0;
+    planets.length = 0;
+    availablePlanets = [...planetConfigs];
+
+    // Reset score and difficulty
+    playerScore = 0;
+    asteroidSpeedMultiplier = 1;
+
+    // Put the ship back in the center, pointing up
+    player.position = { x: canvas.width / 2, y: canvas.height / 2 };
+    player.velocity = { x: 0, y: 0 };
+    player.rotation = -Math.PI / 2;
+
+    gameIsOver = false;
+    gameStarted = false;
+    startGame();
 }
 
 // EVENT LISTENERS to capture key presses that move the player's space ship or shoot a projectile
@@ -833,10 +872,14 @@ window.addEventListener('keyup', (event) => {
     }
 })
 
-// Start with Enter
+// Start (or restart after Game Over) with Enter
 window.addEventListener('keydown', (event) => {
-  if (!gameStarted && (event.code === 'Enter')) {
+  if (event.code !== 'Enter') return;
+
+  if (!gameStarted) {
     startGame();
+  } else if (gameIsOver) {
+    restartGame();
   }
 });
 
@@ -886,6 +929,12 @@ canvas.addEventListener('pointerdown', (e) => {
     if (!gameStarted) {
         startGame();
     return; // Prevents that first tap from firing a shot or grabbing the joystick
+    }
+
+    // GAME OVER SCREEN: Tap anywhere to play again
+    if (gameIsOver) {
+        restartGame();
+        return;
     }
 
     // 2. GAMEPLAY - LEFT HALF -> Fire Projectile
