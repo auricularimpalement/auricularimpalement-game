@@ -838,7 +838,8 @@ window.addEventListener('keydown', (event) => {
         keys.right.pressed = true
         break
     case 'Space':
-        launchProjectile()
+        // Ignore auto-repeat from holding the key: one press = one shot
+        if (!event.repeat) launchProjectile()
         break
     }
     })
