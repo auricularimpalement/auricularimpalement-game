@@ -40,6 +40,7 @@ Auricular Impalement is a browser game written in plain JavaScript and HTML5 Can
 ├── index.html        # Canvas and script includes
 ├── style.css         # Full-screen canvas styling
 ├── js/
+│   ├── events.js     # Reports game events (console only for now)
 │   ├── index.js      # Game loop, player, projectiles, asteroids, input, scoring
 │   └── planet.js     # Planet class, planet configs, and spawning
 └── images/           # Ship, asteroid, planet, and logo sprites

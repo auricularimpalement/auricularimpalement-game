@@ -572,6 +572,8 @@ function drawControls() {
 // SCORE functions
 
 function updateScore(radius) {
+    const previousScore = playerScore
+
     // Award more points for smaller asteroids
     if (radius > 40) {
         playerScore += 50
@@ -583,6 +585,8 @@ function updateScore(radius) {
 
     // Increase speed of asteroids when acheiving a certain score
     asteroidSpeedMultiplier = Math.min(1 + (playerScore / scoreIncrement) * speedIncrement, MAX_SPEED_MULTIPLIER)
+
+    reportScoreMilestones(previousScore, playerScore)
 }
 
 function drawScore() {
@@ -774,6 +778,8 @@ function gameOver() {
     setTimeout(() => {
         canRestart = true;
     }, 1000);
+
+    reportEvent('game_over', { score: playerScore });
 
     c.save();
 
